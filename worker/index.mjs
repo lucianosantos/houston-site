@@ -10,6 +10,10 @@ export default {
       }
       return languageResponse({ request })
     }
+    // Existing Unity exports load embed.css relative to their own URL.
+    if (path === '/game/latest/embed.css') {
+      return env.ASSETS.fetch(new Request(new URL('/game-embed.css', request.url), request))
+    }
     if (path.startsWith('/game/') || path.startsWith('/downloads/latest/')) return gameResponse({ request, env })
     return env.ASSETS.fetch(request)
   }

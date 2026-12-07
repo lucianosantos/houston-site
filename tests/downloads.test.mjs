@@ -69,6 +69,7 @@ test('publisher accepts current uppercase Web exports and rejects ambiguous APKs
     const shell = await readFile(join(prepared.output, 'index.html'), 'utf8')
     assert.ok(shell.includes('/Web.loader.js'))
     assert.ok(shell.includes('href="embed.css"'))
+    assert.ok(!prepared.web.files.some(file => file.relative === 'embed.css'))
     assert.equal(prepared.downloads.prefix, 'downloads/latest/')
     assert.equal(prepared.downloads.files[1].size, 3)
     const zip = await readFile(join(prepared.output, 'houston-windows.zip'))

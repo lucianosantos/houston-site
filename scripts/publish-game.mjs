@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import ZipStream from 'zip-stream'
+import { withGameEmbedStyles } from '../lib/game-embed.mjs'
 import { createGameRelease, gameMetadata, uploadRelease, uploadSettings, validateWebReferences } from './game-release.mjs'
 
 const siteRoot = fileURLToPath(new URL('../', import.meta.url))
@@ -75,13 +76,10 @@ export async function prepareGame(root = siteRoot) {
   const output = join(root, '.game-publish')
   await mkdir(output, { recursive: true })
   // Adapt a generated copy of the HTML shell; leave the Unity export untouched.
-  const html = originalHtml.includes('href="embed.css"') ? originalHtml : originalHtml.replace('</head>', '<link rel="stylesheet" href="embed.css"></head>')
-  await writeFile(join(output, 'index.html'), html)
+  await writeFile(join(output, 'index.html'), withGameEmbedStyles(originalHtml))
   const shell = await describe(output, 'index.html')
-  const cssRoot = join(siteRoot, 'scripts')
-  const css = await describe(cssRoot, 'game-embed.css')
   web.files = web.files.filter(file => !['index.html', 'embed.css'].includes(file.relative))
-  web.files.push({ ...shell, sourcePath: join(output, 'index.html') }, { ...css, relative: 'embed.css', sourcePath: join(cssRoot, 'game-embed.css') })
+  web.files.push({ ...shell, sourcePath: join(output, 'index.html') })
   const zip = 'houston-windows.zip'
   await zipWindows(join(source, 'windows'), join(output, zip))
   const windows = await describe(output, zip)

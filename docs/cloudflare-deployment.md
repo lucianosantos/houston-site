@@ -69,6 +69,7 @@ The uploader hashes files, skips matching objects, streams original bytes, uploa
 Public fixed links (same origin as the website):
 
 - `/game/latest/index.html`
+- `/game/latest/embed.css` is served from `public/game-embed.css` in the website deployment. Commit and deploy CSS changes with the site.
 - `/downloads/latest/houston-windows.zip`
 - `/downloads/latest/houston-android.apk`
 

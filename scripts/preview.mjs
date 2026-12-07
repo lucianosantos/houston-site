@@ -1,4 +1,5 @@
 import http from 'node:http'
+import { withGameEmbedStyles } from '../lib/game-embed.mjs'
 import { languageResponse } from '../lib/language-response.mjs'
 import { readFile } from 'node:fs/promises'
 import { dirname, resolve, extname, relative, isAbsolute } from 'node:path'
@@ -16,14 +17,19 @@ http.createServer(async (req, res) => {
       res.writeHead(response.status, Object.fromEntries(response.headers)).end()
       return
     }
-    const localPath = pathname.startsWith('/game/latest/') ? pathname.replace('/game/latest/', '/game/web/') : pathname
+    const localPath = pathname === '/game/latest/embed.css'
+      ? '/game-embed.css'
+      : pathname.replace(/^\/game\/latest\//, '/game/web/')
     const path = resolve(root, '.' + localPath)
     const withinRoot = relative(root, path)
     if (withinRoot.startsWith('..') || isAbsolute(withinRoot)) { res.writeHead(403).end(); return }
-    const body = await readFile(path).catch(error => {
+    const contents = await readFile(path).catch(error => {
       if (!extname(path)) return readFile(path + '.html')
       throw error
     })
+    const body = localPath === '/game/web/index.html'
+      ? Buffer.from(withGameEmbedStyles(contents.toString('utf8')))
+      : contents
     const compressed = path.endsWith('.br')
     const underlyingPath = compressed ? path.slice(0, -3) : path
     const contentType = types[extname(underlyingPath)] || (extname(underlyingPath) ? 'application/octet-stream' : 'text/html; charset=utf-8')

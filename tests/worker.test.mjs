@@ -32,3 +32,14 @@ test('game requests use R2 and never fall through to static assets', async () =>
   assert.equal(await response.text(), 'game')
   assert.equal(response.headers.get('Cache-Control'), 'no-cache')
 })
+
+test('published Unity HTML gets its embed CSS from the site deploy', async () => {
+  const response = await worker.fetch(new Request('https://houston.example/game/latest/embed.css'), {
+    ASSETS: { fetch(request) {
+      assert.equal(new URL(request.url).pathname, '/game-embed.css')
+      return new Response('site CSS')
+    } },
+    GAME_BUCKET: { get() { assert.fail('Embed CSS must come from the site deploy') } }
+  })
+  assert.equal(await response.text(), 'site CSS')
+})
