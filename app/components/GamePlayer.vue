@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { game } from '~/data/site-content'
+import { localizedGameUrl } from '../../lib/localized-assets.mjs'
 
 const config = useRuntimeConfig().public
-const { copy } = useSiteLocale()
+const { copy, locale } = useSiteLocale()
+const gameUrl = computed(() => localizedGameUrl(config.gameUrl, locale.value))
 const player = ref<HTMLElement | null>(null)
 const started = ref(false)
 const loaded = ref(false)
@@ -27,7 +29,7 @@ const { active, supported, error, toggle } = useGameFullscreen(player)
           </div>
         </template>
         <template v-else>
-          <iframe :src="config.gameUrl" :title="copy.iframeTitle" allow="autoplay; fullscreen" allowfullscreen @load="loaded = true" />
+          <iframe :src="gameUrl" :title="copy.iframeTitle" allow="autoplay; fullscreen" allowfullscreen @load="loaded = true" />
           <p v-if="!loaded" class="player__loading" role="status">{{ copy.loading }}</p>
         </template>
       </div>

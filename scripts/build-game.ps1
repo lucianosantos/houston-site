@@ -27,6 +27,8 @@ if (-not (Test-Path -LiteralPath $unityExe -PathType Leaf)) { throw "Unity execu
 $modulesRoot = Join-Path (Split-Path $unityExe) 'Data\PlaybackEngines'
 $outputRoot = [IO.Path]::GetFullPath((Join-Path $projectRoot 'output'))
 $gameRoot = [IO.Path]::GetFullPath((Join-Path $siteRoot 'public\game'))
+$manualRoot = Join-Path $projectRoot 'Manual'
+$siteManualRoot = [IO.Path]::GetFullPath((Join-Path $siteRoot 'public\manual'))
 $logRoot = Join-Path $siteRoot '.game-publish\build-logs'
 
 function Assert-ChildPath([string]$Path, [string]$Parent, [string]$Expected) {
@@ -88,12 +90,22 @@ foreach ($build in $builds) {
     }
 }
 Assert-ChildPath $outputRoot $projectRoot 'output'
-if ($Copy) { Assert-ChildPath $gameRoot $siteRoot 'public\game' }
+if ($Copy) {
+    Assert-ChildPath $gameRoot $siteRoot 'public\game'
+    Assert-ChildPath $siteManualRoot $siteRoot 'public\manual'
+    Assert-ChildPath $manualRoot $projectRoot 'Manual'
+    foreach ($name in @('manual.en.pdf', 'manual.pt-BR.pdf')) {
+        $pdf = Join-Path $manualRoot $name
+        if (-not (Test-Path -LiteralPath $pdf -PathType Leaf) -or (Get-Item -LiteralPath $pdf).Length -eq 0) {
+            throw "Missing localized manual: $pdf. Generate the game's Manual folder before copying."
+        }
+    }
+}
 Write-Host "Unity: $unityExe"
 Write-Host "Project: $projectRoot"
 Write-Host "Clean build output: $outputRoot"
 foreach ($build in $builds) { Write-Host "$($build.Name): $($build.Profile) -> $(Join-Path $outputRoot $build.Output)" }
-if ($Copy) { Write-Host "Replace site game exports after ALL builds succeed: $gameRoot" }
+if ($Copy) { Write-Host "Replace site game exports after ALL builds succeed: $gameRoot"; Write-Host "Copy all manuals: $manualRoot -> $siteManualRoot" }
 if ($DryRun) { Write-Host 'VALIDATION ONLY: nothing removed, compiled or copied.'; return }
 
 Remove-Item -LiteralPath $outputRoot -Recurse -Force -ErrorAction SilentlyContinue
@@ -108,13 +120,17 @@ foreach ($build in $builds) {
         if ($_.Contains('"')) { throw 'Unity arguments cannot contain double quotes.' }
         '"' + $_ + '"'
     })
-    Write-Host "Building $($build.Name)... Log: $logPath"
+    Write-Host "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')] [$($build.Name)] Build started. Log: $logPath"
+    $buildTimer = [Diagnostics.Stopwatch]::StartNew()
     $process = Start-Process -FilePath $unityExe -ArgumentList $nativeArgs -PassThru -Wait -WindowStyle Hidden
+    $buildTimer.Stop()
     if ($process.ExitCode -ne 0) { throw "$($build.Name) build failed (exit $($process.ExitCode)). See $logPath. No files copied to the site." }
     foreach ($required in $build.Required) {
         if (-not (Test-Path -LiteralPath (Join-Path $outputRoot $required))) { throw "$($build.Name) build did not produce $required. See $logPath. No files copied to the site." }
     }
-    Write-Host "$($build.Name) build succeeded."
+    $elapsed = $buildTimer.Elapsed
+    $duration = '{0}m {1:00}s' -f [Math]::Floor($elapsed.TotalMinutes), $elapsed.Seconds
+    Write-Host "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')] [$($build.Name)] Build finished ($duration)"
 }
 
 if ($Copy) {
@@ -122,16 +138,23 @@ if ($Copy) {
     $stagingName = '.game-publish\copy-' + [guid]::NewGuid().ToString('N')
     $stagingRoot = Join-Path $siteRoot $stagingName
     Assert-ChildPath $stagingRoot $siteRoot $stagingName
-    New-Item -ItemType Directory -Force $stagingRoot | Out-Null
+    $stagingGameRoot = Join-Path $stagingRoot 'game'
+    $stagingManualRoot = Join-Path $stagingRoot 'manual'
+    New-Item -ItemType Directory -Force $stagingGameRoot, $stagingManualRoot | Out-Null
     foreach ($build in $builds) {
-        $destination = Join-Path $stagingRoot $build.Folder
+        $destination = Join-Path $stagingGameRoot $build.Folder
         New-Item -ItemType Directory -Force $destination | Out-Null
         Get-ChildItem -LiteralPath (Join-Path $outputRoot $build.Name) -Force | Copy-Item -Destination $destination -Recurse -Force
     }
+    Get-ChildItem -LiteralPath $manualRoot -Force | Copy-Item -Destination $stagingManualRoot -Recurse -Force
+    Assert-ChildPath $siteManualRoot $siteRoot 'public\manual'
     Assert-ChildPath $gameRoot $siteRoot 'public\game'
     if (Test-Path -LiteralPath $gameRoot) { Remove-Item -LiteralPath $gameRoot -Recurse -Force }
     New-Item -ItemType Directory -Force (Split-Path $gameRoot) | Out-Null
-    Move-Item -LiteralPath $stagingRoot -Destination $gameRoot
-    Write-Host "Copied Windows, mobile and Web builds to $gameRoot."
+    Move-Item -LiteralPath $stagingGameRoot -Destination $gameRoot
+    if (Test-Path -LiteralPath $siteManualRoot) { Remove-Item -LiteralPath $siteManualRoot -Recurse -Force }
+    Move-Item -LiteralPath $stagingManualRoot -Destination $siteManualRoot
+    Remove-Item -LiteralPath $stagingRoot
+    Write-Host "Copied Windows, mobile and Web builds to $gameRoot and all manuals to $siteManualRoot."
 }
 Write-Host 'All three builds succeeded. Nothing published to R2.'

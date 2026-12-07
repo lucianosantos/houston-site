@@ -18,7 +18,7 @@ The website is available in **English** and **Brazilian Portuguese**:
 
 On Cloudflare Workers, the root handler reads the browser Accept-Language header: Portuguese preferences go to /pt-br, English preferences go to /en-us, and unsupported or missing languages fall back to English. Browser preference weights are respected. This does not use IP location. Explicit localized URLs are never automatically redirected. The static root remains an English fallback outside Cloudflare. The headerÃ¢â‚¬â„¢s EN/PT switch changes the website language and preserves the current section anchor. Every route is prerendered with its localized content and metadata, so direct links work without JavaScript.
 
-The game title stays in English. The current game build and downloadable manual are also in English; translating the website does not translate these assets.
+The game title stays in English. The game and downloadable manual are available in English and Brazilian Portuguese. The manual link follows the website locale; the embedded game receives it for first-launch detection.
 
 ## Technology
 
@@ -59,7 +59,8 @@ app/
   pages/            Default, English and Portuguese routes
 public/
   images/           Game artwork and manual cover
-  downloads/        Instruction manual PDF
+  manual/           Canonical localized PDFs copied from the game
+  downloads/        Platform download routes
   game/             Browser build assets
   _headers          Hosting, cache and download headers
   _redirects        URL redirects
@@ -67,7 +68,7 @@ worker/             Worker entry point and request routing
 lib/                Language redirect and R2 response handlers
 scripts/            Build configuration, SEO generation and output checks
 tests/              Configuration tests
-tools/              Manual PDF generator
+tools/              Manual folder copy helper
 .github/workflows/  Validation and Cloudflare deployment
 ```
 
@@ -127,16 +128,15 @@ See [Cloudflare deployment setup](docs/cloudflare-deployment.md).
 
 ## Instruction manual
 
-The downloadable PDF contains eight original two-page spreads, in English, and is approximately 13.9 MB. Its text is embedded in the artwork rather than selectable text.
+The English and Brazilian Portuguese PDFs each contain eight two-page spreads and seven clickable index links. Text remains embedded in the page artwork.
 
-To regenerate it after updating the source images:
+The Unity project's `Manual/` directory is authoritative. After editing the artwork, regenerate the localized PDFs with `Tools/Localization/export_manual.py` in the Unity project. To copy only the finished manual folder without compiling the game:
 
 ```sh
-python -m pip install reportlab Pillow pypdf
-python tools/build-manual.py --source "path/to/Assets/Art/Manual"
+python tools/build-manual.py --source "path/to/GameJam2026/Manual"
 ```
 
-The source directory must contain `P1.jpg` through `P8.jpg`. Update the cover image and displayed file size when necessary.
+The regular `build:game -- --copy` / `buildncopy:game` workflow copies that same complete folder automatically after all platform builds succeed. The site does not regenerate or recompress PDFs.
 
 ## Configuration
 
@@ -197,3 +197,14 @@ The page layout is responsive. This does not certify the Unity build for mobile 
 
 Contact links are configured in `app/data/site-links.ts`.
 
+
+
+## Localized manuals and game language
+
+The game's `Manual/` directory is the source of all PDFs: `manual.en.pdf`, `manual.pt-BR.pdf` and future locales. Run `Tools/Localization/export_manual.py` in the Unity project when editing the manual. The site does not generate another edition.
+
+`npm run build:game -- --copy` or `npm run buildncopy:game` validates both current PDFs before deleting build output. After all three platforms succeed, it copies the complete `Manual/` folder to `public/manual/`, as well as the platform builds to `public/game/`. Missing PDFs, failed builds or a dry run leave site inputs unchanged. `npm run build:game` without `--copy` only builds the platforms.
+
+The manual button uses `/manual/manual.en.pdf` on `/en-us` and `/manual/manual.pt-BR.pdf` on `/pt-br`. These are ordinary website static assets, included in the site build/deployment; `publish:game` continues to upload only game binaries to R2. Deploy the site after copying new PDFs. Existing links to `/downloads/houston-manual.pdf` redirect to the English edition.
+
+The game iframe receives `?lang=en` or `?lang=pt-BR` from the active site locale. Unity uses this on the first launch; an already saved in-game language takes precedence.

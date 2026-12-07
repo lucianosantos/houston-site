@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile, access } from 'node:fs/promises'
 import { getSiteSettings } from './site-settings.mjs'
+import { manualAsset } from '../lib/localized-assets.mjs'
 const root = new URL('../dist/', import.meta.url)
 const { siteUrl, indexable, gameUrl } = getSiteSettings()
 
@@ -15,7 +16,7 @@ for (const [file, lang, locale, heading] of [
   assert.ok(html.includes(`lang="${lang}"`), `Missing language in ${file}`)
   assert.ok(html.includes(heading), `Missing localized content in ${file}`)
   for (const name of ['Jhonatan Brendo', 'Luciano Santos', 'Marcela Nunes', 'Victoria Viana', 'Maurício Junior']) assert.ok(html.includes(name))
-  for (const href of ['/downloads/houston-manual.pdf', '/downloads/latest/houston-android.apk', '/downloads/latest/houston-windows.zip', '/en-us', '/pt-br']) assert.ok(html.includes(href))
+  for (const href of [manualAsset(locale).url, '/downloads/latest/houston-android.apk', '/downloads/latest/houston-windows.zip', '/en-us', '/pt-br']) assert.ok(html.includes(href))
   assert.ok(html.indexOf('id="play"') < html.indexOf('id="about"'))
   assert.match(html, /application\/ld\+json/)
   assert.match(html, /property="og:title"/)
@@ -27,7 +28,7 @@ for (const [file, lang, locale, heading] of [
     assert.ok(html.includes('hreflang="x-default"'))
   } else assert.ok(!html.includes('rel="canonical"'))
 }
-await access(new URL('downloads/houston-manual.pdf', root))
+for (const language of ['en', 'pt-BR']) await access(new URL(`manual/manual.${language}.pdf`, root))
 const robots = await readFile(new URL('robots.txt', root), 'utf8')
 assert.ok(robots.includes(indexable ? 'Allow: /' : 'Disallow: /'))
 if (indexable) {

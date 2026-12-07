@@ -4,7 +4,7 @@ export const game = {
   poster: '/images/key-art.png',
   posterWidth: 1672,
   posterHeight: 941,
-  manual: { url: '/downloads/houston-manual.pdf', image: '/images/manual-cover.jpg' }
+  manual: { image: '/images/manual-cover.jpg' }
 } as const
 
 export type LocaleCode = 'en-us' | 'pt-br'
@@ -27,7 +27,7 @@ const en = {
   fullscreen: 'Fullscreen ↗', exitFullscreen: 'Exit fullscreen ↙',
   fullscreenError: 'Fullscreen is unavailable. You can still play in the page.',
   controls: 'Browser controls: mouse & keyboard. Use your own voice chat to communicate.',
-  gameLanguage: 'Game and manual available in English.',
+  gameLanguage: 'Game and manual available in English and Portuguese.',
   downloadTitle: 'Prefer to download?', downloadNote: 'Choose your version: Windows (ZIP) or Android (APK).',
   downloadFor: 'Download for', downloadHint: 'download the latest published version',
   aboutLabel: 'ABOUT THE GAME', aboutLine1: 'One ship.', aboutLine2: 'Two perspectives.', aboutLine3: 'Talk to survive.',
@@ -39,9 +39,9 @@ const en = {
   manualTag: 'FOR THE MANUAL READER', manualEyebrow: 'YOUR PARTNER HAS THE CONTROLS.',
   manualTitle: 'You have the manual.',
   manualDescription: 'The ship’s instructions, diagrams and clues. Download a copy and guide your partner through the repairs.',
-  manualMetadata: 'PDF · 8 original spreads · 13.9 MB · English',
+  manualMetadata: 'PDF · 8 spreads · English',
   manualDownload: 'Download the manual',
-  manualLabel: 'Download the instruction manual — PDF, 8 original spreads, 13.9 MB, English',
+  manualLabel: 'Download the instruction manual — PDF, 8 spreads, English',
   manualImageAlt: 'Spacecraft instruction manual with a celestial diagram',
   crew: 'The crew behind the chaos.', contact: 'Contact', newTab: 'opens in a new tab',
   footerDescription: 'A two-player communication puzzle game.',
@@ -74,7 +74,7 @@ const pt: SiteCopy = {
   fullscreen: 'Tela cheia ↗', exitFullscreen: 'Sair da tela cheia ↙',
   fullscreenError: 'A tela cheia não está disponível. Você ainda pode jogar na página.',
   controls: 'Controles no navegador: mouse e teclado. Usem sua própria chamada de voz para conversar.',
-  gameLanguage: 'Jogo e manual disponíveis em inglês.',
+  gameLanguage: 'Jogo e manual disponíveis em português e inglês.',
   downloadTitle: 'Prefere baixar?', downloadNote: 'Escolha sua versão: Windows (ZIP) ou Android (APK).',
   downloadFor: 'Baixar para', downloadHint: 'baixar a última versão publicada',
   aboutLabel: 'SOBRE O JOGO', aboutLine1: 'Uma nave.', aboutLine2: 'Duas perspectivas.', aboutLine3: 'Conversem para sobreviver.',
@@ -86,9 +86,9 @@ const pt: SiteCopy = {
   manualTag: 'PARA QUEM LÊ O MANUAL', manualEyebrow: 'SEU PARCEIRO TEM OS CONTROLES.',
   manualTitle: 'Você tem o manual.',
   manualDescription: 'Instruções, diagramas e pistas da nave. Baixe uma cópia e oriente seu parceiro durante os reparos.',
-  manualMetadata: 'PDF · 8 páginas duplas originais · 13,9 MB · Inglês',
+  manualMetadata: 'PDF · 8 páginas duplas · Português (Brasil)',
   manualDownload: 'Baixar o manual',
-  manualLabel: 'Baixar o manual de instruções — PDF, 8 páginas duplas, 13,9 MB, em inglês',
+  manualLabel: 'Baixar o manual de instruções — PDF, 8 páginas duplas, em português',
   manualImageAlt: 'Manual de instruções da nave aberto, com um diagrama celeste',
   crew: 'O time por trás do caos.', contact: 'Contato', newTab: 'abre em uma nova aba',
   footerDescription: 'Um jogo de enigmas e comunicação para duas pessoas.',

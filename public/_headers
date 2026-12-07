@@ -13,9 +13,9 @@
 /downloads/*
   Cache-Control: public, max-age=3600, must-revalidate
 
-/downloads/houston-manual.pdf
+/manual/*
   Content-Type: application/pdf
-  Content-Disposition: attachment; filename="Houston-Instruction-Manual.pdf"
+  Cache-Control: public, max-age=3600, must-revalidate
 
 
 /game/Build/web.data.br

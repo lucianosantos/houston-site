@@ -18,7 +18,8 @@
     "deploy": "wrangler deploy",
     "publish:game": "node --env-file-if-exists=.env scripts/publish-game.mjs",
     "build:game": "node --env-file-if-exists=.env scripts/build-game.mjs",
-    "buildncopy:game": "node --env-file-if-exists=.env scripts/build-game.mjs -- --copy"
+    "buildncopy:game": "node --env-file-if-exists=.env scripts/build-game.mjs --copy",
+    "release:game": "npm run buildncopy:game && npm run publish:game"
   },
   "dependencies": {
     "nuxt": "^4.0.0",

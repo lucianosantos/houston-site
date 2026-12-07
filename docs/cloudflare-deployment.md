@@ -83,3 +83,14 @@ Uploads replace the latest files and are not atomic across platforms or Web file
 `npm run build:local && npm run preview` keeps local game files for preview. The preview server maps `/game/latest/` to `/game/web/` and sets Brotli headers.
 
 Reference: [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/), [R2 credentials](https://developers.cloudflare.com/r2/api/tokens/).
+
+
+## Localized manuals and game language
+
+The game's `Manual/` directory is the source of all PDFs: `manual.en.pdf`, `manual.pt-BR.pdf` and future locales. Run `Tools/Localization/export_manual.py` in the Unity project when editing the manual. The site does not generate another edition.
+
+`npm run build:game -- --copy` or `npm run buildncopy:game` validates both current PDFs before deleting build output. After all three platforms succeed, it copies the complete `Manual/` folder to `public/manual/`, as well as the platform builds to `public/game/`. Missing PDFs, failed builds or a dry run leave site inputs unchanged. `npm run build:game` without `--copy` only builds the platforms.
+
+The manual button uses `/manual/manual.en.pdf` on `/en-us` and `/manual/manual.pt-BR.pdf` on `/pt-br`. These are ordinary website static assets, included in the site build/deployment; `publish:game` continues to upload only game binaries to R2. Deploy the site after copying new PDFs. Existing links to `/downloads/houston-manual.pdf` redirect to the English edition.
+
+The game iframe receives `?lang=en` or `?lang=pt-BR` from the active site locale. Unity uses this on the first launch; an already saved in-game language takes precedence.

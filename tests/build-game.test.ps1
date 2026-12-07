@@ -37,6 +37,10 @@ function Start-Process {
 try {
     Write-Fixture (Join-Path $site 'scripts\build-game.ps1') (Get-Content -LiteralPath $sourceScript -Raw)
     Write-Fixture (Join-Path $project 'ProjectSettings\ProjectVersion.txt') 'm_EditorVersion: 6000.3.10f1'
+    Write-Fixture (Join-Path $project 'Manual\manual.en.pdf') 'english-pdf'
+    Write-Fixture (Join-Path $project 'Manual\manual.pt-BR.pdf') 'portuguese-pdf'
+    Write-Fixture (Join-Path $project 'Manual\manual.es.pdf') 'future-language'
+    Write-Fixture (Join-Path $site 'public\manual\stale.pdf')
     Write-Fixture $editor
     foreach ($entry in @(@('Windows', 19, 'windowsstandalonesupport'), @('Mobile', 13, 'AndroidPlayer'), @('Web', 20, 'WebGLSupport'))) {
         Write-Fixture (Join-Path $project "Assets\Settings\Build Profiles\$($entry[0]).asset") ("  m_BuildTarget: $($entry[1])`n        m_BuildAppBundle: 0`n")
@@ -62,15 +66,23 @@ try {
         Assert (Test-Path (Join-Path $site ('public\game\' + $path))) "Missing copied file: $path"
     }
 
+    foreach ($name in @('manual.en.pdf', 'manual.pt-BR.pdf', 'manual.es.pdf')) {
+        Assert ([IO.File]::ReadAllText((Join-Path $project ('Manual\' + $name))) -eq [IO.File]::ReadAllText((Join-Path $site ('public\manual\' + $name)))) "Manual was not copied intact: $name"
+    }
+    Assert (-not (Test-Path (Join-Path $site 'public\manual\stale.pdf'))) 'Old manuals must not survive a successful replacement.'
+
     $global:houstonBuildInvocations = @()
     $global:houstonBuildFailPlatform = 'Mobile'
     $sentinel = Join-Path $site 'public\game\keep-on-failure.txt'
     Write-Fixture $sentinel
+    $manualSentinel = Join-Path $site 'public\manual\keep-on-failure.txt'
+    Write-Fixture $manualSentinel
     $failed = $false
     try { & $command -ProjectPath $project -EditorPath $editor -Copy } catch { $failed = $true }
     Assert $failed 'A failed Unity build must fail the command.'
     Assert (($global:houstonBuildInvocations -join ',') -eq 'Windows,Mobile') 'Must stop at the failing platform.'
     Assert (Test-Path $sentinel) 'Failed builds must not replace site inputs.'
+    Assert (Test-Path $manualSentinel) 'Failed builds must not replace site manuals.'
 
     $global:houstonBuildFailPlatform = ''
     $global:houstonBuildInvocations = @()
@@ -90,6 +102,12 @@ try {
         try { & $command -ProjectPath $project -EditorPath $editor } catch { $failed = $_.Exception.Message -like 'Close Unity*' }
         Assert ($failed -and (Test-Path $oldOutput)) 'An open Editor must prevent output deletion.'
     } finally { $heldLock.Dispose() }
+    $global:houstonBuildInvocations = @()
+    Remove-Item -LiteralPath (Join-Path $project 'Manual\manual.en.pdf')
+    $failed = $false
+    try { & $command -ProjectPath $project -EditorPath $editor -Copy } catch { $failed = $_.Exception.Message -like 'Missing localized manual*' }
+    Assert ($failed -and (Test-Path $oldOutput) -and $global:houstonBuildInvocations.Count -eq 0) 'Missing manuals must fail before deleting output or building.'
+
     Write-Host 'PASS: clean output, sequential profiles, quoted paths, clean copy, failure isolation, preflight and Editor lock.'
 } finally {
     $absolute = [IO.Path]::GetFullPath($testRoot)

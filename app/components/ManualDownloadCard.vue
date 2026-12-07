@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { game } from '~/data/site-content'
-const { copy } = useSiteLocale()
+import { manualAsset } from '../../lib/localized-assets.mjs'
+const { copy, locale } = useSiteLocale()
+const manual = computed(() => manualAsset(locale.value))
 </script>
 
 <template>
-  <a id="manual" class="manual-card" :href="game.manual.url" download="Houston-Instruction-Manual.pdf" :aria-label="copy.manualLabel">
+  <a id="manual" class="manual-card" :href="manual.url" :download="manual.filename" :aria-label="copy.manualLabel">
     <div class="manual-card__image">
       <img :src="game.manual.image" :alt="copy.manualImageAlt" width="2560" height="1440" loading="lazy">
       <span>{{ copy.manualTag }}</span>
