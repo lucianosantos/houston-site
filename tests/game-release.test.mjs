@@ -123,3 +123,19 @@ test('route rejects old release URLs and non-managed paths; failures are not cac
   assert.equal(missing.headers.get('Cache-Control'), 'no-store')
   assert.equal((await gameResponse({ request: new Request(url), env: {} })).status, 503)
 })
+
+test('serves Unity WebGL bundles with localized filenames', async () => {
+  const bundle = 'localization-asset-tables-português(brasil)_assets_all_d6aa0aad13712f707580f9f0959dd91e.bundle'
+  const directory = 'game/latest/StreamingAssets/aa/WebGL/'
+  const keys = []
+  const env = { GAME_BUCKET: { get: async key => { keys.push(key); return object } } }
+  const address = 'https://example.com/' + directory
+  const response = await gameResponse({ request: new Request(address + encodeURIComponent(bundle)), env })
+  assert.equal(response.status, 200)
+  assert.deepEqual(keys, [directory + bundle])
+  for (const suffix of ['%2F' + encodeURIComponent(bundle), '%5C' + encodeURIComponent(bundle),
+    encodeURIComponent(bundle.replace('.bundle', '.zip'))]) {
+    assert.equal((await gameResponse({ request: new Request(address + suffix), env })).status, 404)
+  }
+  assert.deepEqual(keys, [directory + bundle])
+})
