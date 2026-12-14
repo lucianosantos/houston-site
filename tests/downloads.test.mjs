@@ -62,7 +62,15 @@ test('publisher accepts current uppercase Web exports and rejects ambiguous APKs
       await writeFile(join(root, 'public/game/windows', name), 'runtime')
     }
     await writeFile(join(root, 'public/game/mobile/build.apk'), 'apk')
+    await assert.rejects(prepareGame(root), /Missing or empty manual/)
+    await mkdir(join(root, 'public/manual'), { recursive: true })
+    for (const filename of ['manual.en.pdf', 'manual.pt-BR.pdf']) {
+      await writeFile(join(root, 'public/manual', filename), '%PDF-1.7')
+    }
     const prepared = await prepareGame(root)
+    assert.equal(prepared.manuals.prefix, 'manual/')
+    assert.deepEqual(prepared.manuals.files.map(file => file.relative), ['manual.en.pdf', 'manual.pt-BR.pdf'])
+    assert.ok(prepared.manuals.files.every(file => file.ContentType === 'application/pdf' && file.CacheControl === 'no-store'))
     assert.equal(prepared.web.url, '/game/latest/index.html')
     assert.ok(prepared.web.files.some(file => file.relative === 'Build/Web.loader.js'))
     assert.ok(!prepared.web.files.some(file => file.relative === 'Build/web.loader.js'))

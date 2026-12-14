@@ -1,4 +1,5 @@
 # Defense in depth: the game is served from R2, never Workers Static Assets.
 /game/
+/manual/
 /_routes.json
 /_worker.js

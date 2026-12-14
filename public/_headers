@@ -13,10 +13,6 @@
 /downloads/*
   Cache-Control: public, max-age=3600, must-revalidate
 
-/manual/*
-  Content-Type: application/pdf
-  Cache-Control: public, max-age=3600, must-revalidate
-
 
 /game/Build/web.data.br
   Content-Type: application/octet-stream

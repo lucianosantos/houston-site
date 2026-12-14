@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import ZipStream from 'zip-stream'
+import { manualFilenames } from '../lib/localized-assets.mjs'
 import { withGameEmbedStyles } from '../lib/game-embed.mjs'
 import { createGameRelease, gameMetadata, uploadRelease, uploadSettings, validateWebReferences } from './game-release.mjs'
 
@@ -73,6 +74,16 @@ export async function prepareGame(root = siteRoot) {
   const apkPath = join(source, 'mobile', apks[0].name)
   const apk = await describe(join(source, 'mobile'), apks[0].name)
   if (apk.size === 0) throw new Error('The APK is empty.')
+  const manualRoot = join(root, 'public/manual')
+  const manuals = { prefix: 'manual/', files: [] }
+  for (const filename of manualFilenames) {
+    const path = join(manualRoot, filename)
+    const info = await stat(path).catch(error => { if (error.code !== 'ENOENT') throw error })
+    if (!info?.isFile() || info.size === 0) {
+      throw new Error('Missing or empty manual: ' + path + '. Copy the PDFs from the Unity project before publishing.')
+    }
+    manuals.files.push(await describe(manualRoot, filename))
+  }
   const output = join(root, '.game-publish')
   await mkdir(output, { recursive: true })
   // Adapt a generated copy of the HTML shell; leave the Unity export untouched.
@@ -90,7 +101,8 @@ export async function prepareGame(root = siteRoot) {
   }
   console.log('Web: ' + web.files.length + ' files -> /game/latest/index.html')
   for (const file of downloads.files) console.log(file.relative + ': ' + (file.size / 1024 / 1024).toFixed(1) + ' MiB -> /' + downloads.prefix + file.relative)
-  return { webRoot, web, output, downloads }
+  for (const file of manuals.files) console.log(file.relative + ' -> /' + manuals.prefix + file.relative)
+  return { webRoot, web, output, downloads, manualRoot, manuals }
 }
 
 async function main() {
@@ -110,7 +122,8 @@ async function main() {
   try {
     await uploadRelease(client, sdk, settings, prepared.downloads, prepared.output)
     await uploadRelease(client, sdk, settings, prepared.web, prepared.webRoot)
-    console.log('Published Windows, Android and Web. URLs are fixed; no website rebuild is needed for future game updates.')
+    await uploadRelease(client, sdk, settings, prepared.manuals, prepared.manualRoot)
+    console.log('Published Windows, Android, Web and both manuals. URLs are fixed.')
   } finally { client.destroy() }
 }
 

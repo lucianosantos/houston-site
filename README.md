@@ -78,7 +78,7 @@ Edit `app/data/site-content.ts` for both languagesÃ¢â‚¬â„¢ page copy, 
 
 Edit `app/data/site-links.ts` for platform downloads and team contacts. Names and contact addresses are shared between languages; role labels are translated.
 
-All images and the manual are served locally from `public/`. The website does not depend on the Unity source at runtime.
+Site images are served from `public/`. The production Worker serves the manuals from R2, and local preview uses the copies in `public/manual/`.
 
 ## Compile game builds from the site
 
@@ -205,6 +205,6 @@ The game's `Manual/` directory is the source of all PDFs: `manual.en.pdf`, `manu
 
 `npm run build:game -- --copy` or `npm run buildncopy:game` validates both current PDFs before deleting build output. After all three platforms succeed, it copies the complete `Manual/` folder to `public/manual/`, as well as the platform builds to `public/game/`. Missing PDFs, failed builds or a dry run leave site inputs unchanged. `npm run build:game` without `--copy` only builds the platforms.
 
-The manual button uses `/manual/manual.en.pdf` on `/en-us` and `/manual/manual.pt-BR.pdf` on `/pt-br`. These are ordinary website static assets, included in the site build/deployment; `publish:game` continues to upload only game binaries to R2. Deploy the site after copying new PDFs. Existing links to `/downloads/houston-manual.pdf` redirect to the English edition.
+The manual button uses `/manual/manual.en.pdf` on `/en-us` and `/manual/manual.pt-BR.pdf` on `/pt-br`. The Worker serves both PDFs from the R2 `manual/` prefix. `publish:game` uploads the manuals from `public/manual/` alongside the game exports. Deploy the Worker once to enable this route. Later manual updates use the game publisher. Existing links to `/downloads/houston-manual.pdf` redirect to the English edition.
 
 The game iframe receives `?lang=en` or `?lang=pt-BR` from the active site locale. Unity uses this on the first launch; an already saved in-game language takes precedence.

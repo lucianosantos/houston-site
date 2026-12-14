@@ -26,10 +26,10 @@ export function gameMetadata(path) {
   const compressed = path.endsWith('.br')
   const plain = compressed ? path.slice(0, -3) : path
   const extension = plain.split('.').pop().toLowerCase()
-  const types = { html: 'text/html; charset=utf-8', js: 'application/javascript', css: 'text/css', wasm: 'application/wasm', data: 'application/octet-stream', png: 'image/png', jpg: 'image/jpeg', ico: 'image/x-icon', json: 'application/json', zip: 'application/zip', apk: 'application/vnd.android.package-archive' }
+  const types = { html: 'text/html; charset=utf-8', js: 'application/javascript', css: 'text/css', wasm: 'application/wasm', data: 'application/octet-stream', png: 'image/png', jpg: 'image/jpeg', ico: 'image/x-icon', json: 'application/json', zip: 'application/zip', pdf: 'application/pdf', apk: 'application/vnd.android.package-archive' }
   return { ContentType: types[extension] || 'application/octet-stream',
     ...(compressed ? { ContentEncoding: 'br' } : {}),
-    CacheControl: 'no-cache' }
+    CacheControl: extension === 'pdf' ? 'no-store' : 'no-cache' }
 }
 export async function createGameRelease(root) {
   const files = []
@@ -66,7 +66,7 @@ export function uploadSettings(env = process.env) {
 }
 // Overwrite a single build; publish its HTML last and prune stale files only after successful uploads.
 export async function uploadRelease(client, commands, settings, release, root) {
-  if (!['game/latest/', 'downloads/latest/'].includes(release.prefix)) throw new Error('Unexpected managed game prefix.')
+  if (!['game/latest/', 'downloads/latest/', 'manual/'].includes(release.prefix)) throw new Error('Unexpected managed game prefix.')
   const ordered = [...release.files.filter(file => file.relative !== 'index.html'), ...release.files.filter(file => file.relative === 'index.html')]
   for (const file of ordered) {
     const Key = release.prefix + file.relative
@@ -85,6 +85,7 @@ export async function uploadRelease(client, commands, settings, release, root) {
     }))
     console.log('Uploaded game asset: ' + file.relative)
   }
+  if (release.prefix === 'manual/') return
 
   // Only prune this game's managed paths, after every current asset was uploaded.
   const expected = new Set(release.files.map(file => release.prefix + file.relative))

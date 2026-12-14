@@ -14,7 +14,7 @@ export default {
     if (path === '/game/latest/embed.css') {
       return env.ASSETS.fetch(new Request(new URL('/game-embed.css', request.url), request))
     }
-    if (path.startsWith('/game/') || path.startsWith('/downloads/latest/')) return gameResponse({ request, env })
+    if (path.startsWith('/game/') || path.startsWith('/downloads/latest/') || path.startsWith('/manual/')) return gameResponse({ request, env })
     return env.ASSETS.fetch(request)
   }
 }

@@ -36,6 +36,7 @@ http.createServer(async (req, res) => {
     res.writeHead(200, {
       'Content-Type': contentType,
       'Content-Length': body.length,
+      ...(localPath.startsWith('/manual/') ? { 'Cache-Control': 'no-store' } : {}),
       ...(compressed ? { 'Content-Encoding': 'br' } : {})
     }).end(body)
   } catch {

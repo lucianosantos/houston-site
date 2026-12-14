@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile, access } from 'node:fs/promises'
 import { getSiteSettings } from './site-settings.mjs'
-import { manualAsset } from '../lib/localized-assets.mjs'
+import { manualAsset, manualFilenames } from '../lib/localized-assets.mjs'
 const root = new URL('../dist/', import.meta.url)
 const { siteUrl, indexable, gameUrl } = getSiteSettings()
 
@@ -28,7 +28,11 @@ for (const [file, lang, locale, heading] of [
     assert.ok(html.includes('hreflang="x-default"'))
   } else assert.ok(!html.includes('rel="canonical"'))
 }
-for (const language of ['en', 'pt-BR']) await access(new URL(`manual/manual.${language}.pdf`, root))
+for (const filename of manualFilenames) {
+  const path = new URL('manual/' + filename, root)
+  if (gameUrl === '/game/latest/index.html') await assert.rejects(access(path), { code: 'ENOENT' })
+  else await access(path)
+}
 const robots = await readFile(new URL('robots.txt', root), 'utf8')
 assert.ok(robots.includes(indexable ? 'Allow: /' : 'Disallow: /'))
 if (indexable) {
@@ -44,6 +48,7 @@ if (gameUrl === '/game/latest/index.html') {
   await assert.rejects(access(new URL('game/', root)), { code: 'ENOENT' })
   await assert.rejects(access(new URL('_routes.json', root)), { code: 'ENOENT' })
   const ignored = await readFile(new URL('.assetsignore', root), 'utf8')
+  assert.ok(ignored.includes('/manual/'), 'Manuals must be excluded from Workers Static Assets')
   assert.ok(ignored.includes('/game/'), 'Game files must be excluded from Workers Static Assets')
   console.log('PASS: latest-only R2 game URL; game assets excluded from Workers Static Assets; no Pages routing manifest.')
 }
